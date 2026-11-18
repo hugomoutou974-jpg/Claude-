@@ -1,0 +1,21 @@
+{
+  "source": "/tmp/claude-0/-home-user-Claude-/6deeadc5-5676-5780-aa04-5460b0e1ef78/scratchpad/dl2/2123098532970127360.mp4",
+  "output": "/tmp/claude-0/-home-user-Claude-/6deeadc5-5676-5780-aa04-5460b0e1ef78/scratchpad/out/jltomy_toc_toc_tiktok.mp4",
+  "credit": "https://x.com/JLTomyTV/status/2123098599492059306 (JLTomy subathon Miami)",
+  "layout": "irl",
+  "irl_crop": [810, 1080],
+  "crop_x": [[0,1032],[1,1120],[2,1130],[3,1120],[5,1056],[7,1010],[8,960],[9,700],[10,680],[11,760],[12,880],[14,940],[21,960],[28.6,960],[29.2,640]],
+  "hook": {
+    "start": 5.3, "end": 9.9, "zoom": 1.06,
+    "title": "TOC TOC…\\N{\\c&H00FFFF&}ÇA TOQUE À MA PORTE"
+  },
+  "clip": {"start": 0.0, "end": 30.0},
+  "zoom_events": [[5.4, 0.14], [10.7, 0.14]],
+  "captions": [
+    {"start": 5.4,  "end": 6.8,  "text": "{\\c&H00FFFF&}TOC TOC, TOC TOC"},
+    {"start": 6.8,  "end": 7.5,  "text": "À LA PORTE"},
+    {"start": 10.7, "end": 11.5, "text": "IL EST OÙ {\\c&H00FFFF&}KADA{\\c&HFFFFFF&} ?!"},
+    {"start": 11.7, "end": 13.6, "text": "{\\c&H00FFFF&}TOC TOC, TOC TOC{\\c&HFFFFFF&}\\NÀ LA PORTE"},
+    {"start": 25.5, "end": 28.0, "text": "IL EST OÙ {\\c&H00FFFF&}KADA{\\c&HFFFFFF&} ?!"}
+  ]
+}

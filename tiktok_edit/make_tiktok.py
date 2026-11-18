@@ -48,6 +48,38 @@ def panel(src_label, out_label, box, ow, oh, zexpr):
     )
 
 
+def lin_expr(keys, offset):
+    """Piecewise-linear ffmpeg expression from [[src_time, value], ...].
+
+    offset: source time at segment t=0 (so segment-local t maps to t+offset).
+    """
+    keys = sorted(keys)
+    T = f"(t+{offset})"
+    expr = str(keys[-1][1])
+    for (t0, v0), (t1, v1) in reversed(list(zip(keys, keys[1:]))):
+        seg = f"({v0}+({v1}-{v0})*({T}-{t0})/({t1}-{t0}))"
+        expr = f"if(lt({T},{t1}),{seg},{expr})"
+    return f"if(lt({T},{keys[0][0]}),{keys[0][1]},{expr})"
+
+
+def irl_segment(src_label, out_label, cfg, offset, zexpr):
+    """IRL layout: 3:4 tracking crop over a blurred full-frame background."""
+    cw, ch = cfg.get("irl_crop", [810, 1080])
+    ph = int(W * ch / cw) // 2 * 2
+    py = (H - ph) // 2
+    x = lin_expr(cfg["crop_x"], offset)
+    return [
+        f"[{src_label}]split[{out_label}_s1][{out_label}_s2]",
+        f"[{out_label}_s1]scale={W}:{H}:force_original_aspect_ratio=increase,"
+        f"crop={W}:{H},boxblur=28:2,eq=brightness=-0.12[{out_label}_bg]",
+        f"[{out_label}_s2]crop={cw}:{ch}:x='max(0,min(iw-{cw},{x}-{cw}/2))':y=0,"
+        f"scale={W}:{ph},"
+        f"scale=w='trunc({W}*{zexpr}/2)*2':h='trunc({ph}*{zexpr}/2)*2':eval=frame,"
+        f"crop={W}:{ph}:(iw-{W})/2:(ih-{ph})/2,setsar=1[{out_label}_fg]",
+        f"[{out_label}_bg][{out_label}_fg]overlay=0:{py},setsar=1[{out_label}]",
+    ]
+
+
 def ass_time(t):
     h = int(t // 3600)
     m = int(t % 3600 // 60)
@@ -56,8 +88,13 @@ def ass_time(t):
 
 
 def build_ass(cfg, hook_len, path):
-    cam_h = cfg["cam_height"]
-    sub_y = cam_h + 40  # just under the facecam seam
+    if cfg.get("layout") == "irl":
+        title_y = cfg.get("title_y", 330)
+        sub_y = cfg.get("sub_y", 1480)
+    else:
+        cam_h = cfg["cam_height"]
+        title_y = cfg.get("title_y", cam_h)
+        sub_y = cfg.get("sub_y", cam_h + 40)  # just under the facecam seam
     lines = [
         "[Script Info]",
         "ScriptType: v4.00+",
@@ -83,7 +120,7 @@ def build_ass(cfg, hook_len, path):
     t = cfg["hook"]["title"]
     lines.append(
         f"Dialogue: 1,{ass_time(0.05)},{ass_time(hook_len)},Title,,0,0,0,,"
-        f"{{\\pos({W // 2},{cam_h})}}" + pop + t
+        f"{{\\pos({W // 2},{title_y})}}" + pop + t
     )
     for c in cfg.get("hook", {}).get("captions", []):
         lines.append(
@@ -107,7 +144,8 @@ def main():
     cfg = json.load(open(sys.argv[1], encoding="utf-8"))
     src = cfg["source"]
     out = cfg["output"]
-    cam_h = cfg["cam_height"]
+    irl = cfg.get("layout") == "irl"
+    cam_h = cfg.get("cam_height", 0)
     game_h = H - cam_h
     hs, he = cfg["hook"]["start"], cfg["hook"]["end"]
     cs, ce = cfg["clip"]["start"], cfg["clip"]["end"]
@@ -134,26 +172,41 @@ def main():
         drift=drift,
     )
 
-    cam, game = cfg["cam_box"], cfg["game_box"]
-    fc = [
-        f"[0:v]fps={FPS},split=4[a][b][c][d]",
-        f"[a]trim={hs}:{he},setpts=PTS-STARTPTS[hcs]",
-        f"[b]trim={hs}:{he},setpts=PTS-STARTPTS[hgs]",
-        f"[c]trim={cs}:{ce},setpts=PTS-STARTPTS[mcs]",
-        f"[d]trim={cs}:{ce},setpts=PTS-STARTPTS[mgs]",
-        panel("hcs", "hcam", cam, W, cam_h, hz_cam),
-        panel("hgs", "hgame", game, W, game_h, hz_game),
-        panel("mcs", "mcam", cam, W, cam_h, mz_cam),
-        panel("mgs", "mgame", game, W, game_h, mz_game),
-        # hook: slight contrast/saturation boost to feel "hot"
-        "[hcam][hgame]vstack,eq=contrast=1.08:saturation=1.25[hookv]",
-        "[mcam][mgame]vstack[mainv]",
+    if irl:
+        video = [
+            f"[0:v]fps={FPS},split=2[a][c]",
+            f"[a]trim={hs}:{he},setpts=PTS-STARTPTS[hs0]",
+            f"[c]trim={cs}:{ce},setpts=PTS-STARTPTS[ms0]",
+            *irl_segment("hs0", "hirl", cfg, hs, hz_game),
+            *irl_segment("ms0", "mirl", cfg, cs, mz_game),
+            "[hirl]eq=contrast=1.08:saturation=1.25[hookv]",
+            "[mirl]null[mainv]",
+        ]
+        seam = ""
+    else:
+        cam, game = cfg["cam_box"], cfg["game_box"]
+        video = [
+            f"[0:v]fps={FPS},split=4[a][b][c][d]",
+            f"[a]trim={hs}:{he},setpts=PTS-STARTPTS[hcs]",
+            f"[b]trim={hs}:{he},setpts=PTS-STARTPTS[hgs]",
+            f"[c]trim={cs}:{ce},setpts=PTS-STARTPTS[mcs]",
+            f"[d]trim={cs}:{ce},setpts=PTS-STARTPTS[mgs]",
+            panel("hcs", "hcam", cam, W, cam_h, hz_cam),
+            panel("hgs", "hgame", game, W, game_h, hz_game),
+            panel("mcs", "mcam", cam, W, cam_h, mz_cam),
+            panel("mgs", "mgame", game, W, game_h, mz_game),
+            # hook: slight contrast/saturation boost to feel "hot"
+            "[hcam][hgame]vstack,eq=contrast=1.08:saturation=1.25[hookv]",
+            "[mcam][mgame]vstack[mainv]",
+        ]
+        # seam line between panels
+        seam = f"drawbox=x=0:y={cam_h - 3}:w=iw:h=6:color=black@0.9:t=fill,"
+    fc = video + [
         "[hookv][mainv]concat=n=2:v=1:a=0[cat]",
-        # white flash on the hook->clip cut + seam line between panels
+        # white flash on the hook->clip cut
         f"[cat]drawbox=x=0:y=0:w=iw:h=ih:color=white@0.85:t=fill:"
         f"enable='between(t,{hook_len - 0.02},{hook_len + flash})',"
-        f"drawbox=x=0:y={cam_h - 3}:w=iw:h=6:color=black@0.9:t=fill,"
-        f"ass='{ass}',format=yuv420p[v]",
+        f"{seam}ass='{ass}',format=yuv420p[v]",
         # audio
         f"[0:a]atrim={hs}:{he},asetpts=PTS-STARTPTS,afade=t=out:st={hook_len - 0.08}:d=0.08[ha]",
         f"[0:a]atrim={cs}:{ce},asetpts=PTS-STARTPTS,afade=t=in:d=0.05[ma]",
