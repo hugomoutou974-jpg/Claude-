@@ -1,0 +1,20 @@
+{
+  "source": "/tmp/claude-0/-home-user-Claude-/6deeadc5-5676-5780-aa04-5460b0e1ef78/scratchpad/dl/ClipReaper74.mp4",
+  "output": "/tmp/claude-0/-home-user-Claude-/6deeadc5-5676-5780-aa04-5460b0e1ef78/scratchpad/out/kai_fake_scooter_tiktok.mp4",
+  "credit": "https://x.com/ClipReaper74/status/2123130234517979213 (Kai Cenat on Twitch)",
+  "cam_box": [0, 434, 390, 218],
+  "game_box": [517, 0, 886, 1080],
+  "cam_height": 604,
+  "hook": {
+    "start": 14.5, "end": 18.0, "zoom": 1.08,
+    "title": "KAI CENAT DÉMASQUE\\NUNE {\\c&H00FFFF&}FAUSSE HANDICAPÉE"
+  },
+  "clip": {"start": 0.0, "end": 21.6},
+  "zoom_events": [[14.7, 0.15], [16.82, 0.2]],
+  "captions": [
+    {"start": 12.58, "end": 14.24, "text": "« MAIS T'AS QUOI ?! »"},
+    {"start": 14.7,  "end": 15.84, "text": "TU PEUX {\\c&H00FFFF&}MARCHER{\\c&HFFFFFF&} ?!"},
+    {"start": 15.94, "end": 16.82, "text": "« JE SUIS UNE {\\c&H3030FF&}GENTILLE{\\c&HFFFFFF&}\\NPERSONNE ! »"},
+    {"start": 16.82, "end": 17.86, "text": "TU PEUX {\\c&H00FFFF&}COURIR{\\c&HFFFFFF&} ?!"}
+  ]
+}

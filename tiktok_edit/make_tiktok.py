@@ -20,22 +20,22 @@ W, H = 1080, 1920
 FPS = 30
 
 
-def zoom_expr(events, cuts, base=1.0):
+def zoom_expr(events, cuts, base=1.0, drift=False):
     """Zoom factor as an ffmpeg expression of t (seconds, segment-local).
 
     events: list of [time, strength] -> punch-in that decays quickly.
     cuts:   list of [time, zoom]     -> hard zoom level change (jump-cut feel).
+    drift:  slow breathing zoom to keep static shots alive (off by default).
     """
     level = str(base)
     for t, z in sorted(cuts):
         level = f"if(gte(t,{t}),{z},{level})"
     punches = "".join(
-        f"+{s}*if(gte(t,{t}),exp(-(t-{t})*3.2)*min(1,(t-{t})*14),0)"
+        f"+{s}*if(gte(t,{t}),exp(-(t-{t})*2.2)*min(1,(t-{t})*10),0)"
         for t, s in events
     )
-    # slow drift keeps static shots alive
-    drift = "+0.012*sin(t*0.9)"
-    return f"({level}{punches}{drift})"
+    drift_e = "+0.012*sin(t*0.9)" if drift else ""
+    return f"({level}{punches}{drift_e})"
 
 
 def panel(src_label, out_label, box, ow, oh, zexpr):
@@ -119,13 +119,19 @@ def main():
     build_ass(cfg, hook_len, ass)
 
     # zoom curves (segment-local time)
-    hz_game = zoom_expr([[0.0, 0.25]], [], base=1.18)
-    hz_cam = zoom_expr([[0.0, 0.2]], [], base=1.1)
+    drift = cfg.get("drift", False)
+    hook_zoom = cfg["hook"].get("zoom", 1.1)  # static zoom on the hook
+    hook_punch = cfg["hook"].get("punch", [])  # optional [[t, strength]]
+    hz_game = zoom_expr(hook_punch, [], base=hook_zoom)
+    hz_cam = zoom_expr([[t, s * 0.8] for t, s in hook_punch], [], base=1.0)
     shift = lambda lst: [[t - cs, v] for t, v in lst]
-    mz_game = zoom_expr(shift(cfg["zoom_events"]), shift(cfg.get("zoom_cuts", [])))
+    mz_game = zoom_expr(
+        shift(cfg.get("zoom_events", [])), shift(cfg.get("zoom_cuts", [])), drift=drift
+    )
     mz_cam = zoom_expr(
-        [[t - cs, v * 0.8] for t, v in cfg["zoom_events"]],
+        [[t - cs, v * 0.8] for t, v in cfg.get("zoom_events", [])],
         shift(cfg.get("cam_zoom_cuts", [])),
+        drift=drift,
     )
 
     cam, game = cfg["cam_box"], cfg["game_box"]
