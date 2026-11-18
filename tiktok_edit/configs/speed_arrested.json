@@ -1,0 +1,25 @@
+{
+  "source": "/tmp/claude-0/-home-user-Claude-/6deeadc5-5676-5780-aa04-5460b0e1ef78/scratchpad/dl/MarioNawfal.mp4",
+  "output": "/tmp/claude-0/-home-user-Claude-/6deeadc5-5676-5780-aa04-5460b0e1ef78/scratchpad/out/speed_arrested_tiktok.mp4",
+  "credit": "https://x.com/MarioNawfal/status/2123115268968706137 (IShowSpeed live)",
+  "cam_box": [8, 566, 462, 286],
+  "game_box": [602, 0, 1142, 1320],
+  "cam_height": 672,
+  "hook": {
+    "start": 30.4, "end": 34.2,
+    "title": "SPEED SE FAIT\\N{\\c&H00FFFF&}ARRÊTER{\\c&HFFFFFF&} DANS GTA 6"
+  },
+  "clip": {"start": 0.0, "end": 36.2},
+  "zoom_events": [[2.8, 0.22], [6.1, 0.12], [10.5, 0.28], [13.8, 0.12], [20.5, 0.2], [22.5, 0.18], [27.1, 0.25], [30.5, 0.3], [33.6, 0.22]],
+  "zoom_cuts": [[0, 1.0], [5.9, 1.12], [10.4, 1.0], [16.0, 1.15], [24.1, 1.0], [29.5, 1.1], [33.5, 1.2]],
+  "cam_zoom_cuts": [[0, 1.0], [10.4, 1.08], [20.4, 1.0], [27.0, 1.1]],
+  "captions": [
+    {"start": 2.78, "end": 4.2,  "text": "« À TERRE !! »"},
+    {"start": 6.1,  "end": 9.1,  "text": "« TU BOUGES UN {\\c&H00FFFF&}DOIGT{\\c&HFFFFFF&},\\NJE TIRE ! »"},
+    {"start": 10.5, "end": 11.5, "text": "{\\c&H00FFFF&}OH MERDE !"},
+    {"start": 18.3, "end": 20.0, "text": "CE SCOOTER EST\\N{\\c&H00FFFF&}TROP LENT{\\c&HFFFFFF&} FRÈRE"},
+    {"start": 27.1, "end": 28.5, "text": "{\\c&H3030FF&}LÂCHE-MOI !"},
+    {"start": 30.5, "end": 31.6, "text": "OH MON DIEU !"},
+    {"start": 33.6, "end": 35.9, "text": "{\\c&H00FFFF&}JE SUIS MORT{\\c&HFFFFFF&}"}
+  ]
+}
