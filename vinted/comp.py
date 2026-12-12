@@ -44,7 +44,7 @@ def tone(f,m):
     bl=cv2.GaussianBlur(out,(0,0),1.2); out=np.clip(out+0.6*(out-bl),0,1)  # sharpen
     return out
 
-def make(name,rot=0,fill=0.84):
+def make(name,rot=0,fill=0.84,hfill=None):
     img=cv2.cvtColor(cv2.imread(f'in/{name}.jpg'),cv2.COLOR_BGR2RGB)
     m=cv2.imread(f'mask/{name}.png',0).astype(np.float32)/255
     if rot: img=np.ascontiguousarray(np.rot90(img,rot)); m=np.ascontiguousarray(np.rot90(m,rot))
@@ -54,9 +54,12 @@ def make(name,rot=0,fill=0.84):
     ys,xs=np.where(m>0.5); y0,y1,x0,x1=ys.min(),ys.max(),xs.min(),xs.max()
     f=f[y0:y1+1,x0:x1+1]; m=m[y0:y1+1,x0:x1+1]
     h,w=m.shape; s=min(W*fill/w,H*fill/h)
+    if hfill: s=H*hfill/h
     nw,nh=int(w*s),int(h*s)
     f=cv2.resize(f,(nw,nh),interpolation=cv2.INTER_CUBIC if s>1 else cv2.INTER_AREA); m=cv2.resize(m,(nw,nh))
     ox,oy=(W-nw)//2,(H-nh)//2
+    if ox<0:
+        c=-ox; f=f[:,c:c+W]; m=m[:,c:c+W]; nw=W; ox=0
     M=np.zeros((H,W),np.float32); M[oy:oy+nh,ox:ox+nw]=m
     F=np.zeros((H,W,3),np.float32); F[oy:oy+nh,ox:ox+nw]=f
     # shadows: soft wide + contact
@@ -73,12 +76,13 @@ def label(name):
     img=cv2.cvtColor(cv2.imread(f'in/{name}.jpg'),cv2.COLOR_BGR2RGB)
     f=img.astype(np.float32)/255
     f=tone(f,None)
-    h,w=f.shape[:2]; nh=int(w*4/3); y=(h-nh)//2
-    f=f[y:y+nh]; f=cv2.resize(f,(W,H),interpolation=cv2.INTER_CUBIC)
+    f=np.ascontiguousarray(np.rot90(f,1))
+    h,w=f.shape[:2]; nw=int(h*3/4); cx=int(w*0.60); x=max(0,min(w-nw,cx-nw//2))
+    f=f[:,x:x+nw]; f=cv2.resize(f,(W,H),interpolation=cv2.INTER_CUBIC)
     cv2.imwrite(f'out/{name}.jpg',cv2.cvtColor((f*255).astype(np.uint8),cv2.COLOR_RGB2BGR),[cv2.IMWRITE_JPEG_QUALITY,95])
 
-make('1_face',rot=1,fill=0.90)
-make('2_dos',fill=0.90)
-make('4_plie',fill=0.92)
-make('5_emballe',fill=0.90)
+make('1_face',rot=1,hfill=0.50)
+make('2_dos',hfill=0.50)
+make('4_plie',fill=0.97)
+make('5_emballe',fill=0.97)
 label('3_etiquette')
