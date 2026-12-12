@@ -44,12 +44,16 @@ def tone(f,m):
     bl=cv2.GaussianBlur(out,(0,0),1.2); out=np.clip(out+0.6*(out-bl),0,1)  # sharpen
     return out
 
-def make(name,rot=0,fill=0.84,hfill=None):
+def make(name,rot=0,fill=0.84,hfill=None,angle=0,suffix=''):
     img=cv2.cvtColor(cv2.imread(f'in/{name}.jpg'),cv2.COLOR_BGR2RGB)
     m=cv2.imread(f'mask/{name}.png',0).astype(np.float32)/255
     if rot: img=np.ascontiguousarray(np.rot90(img,rot)); m=np.ascontiguousarray(np.rot90(m,rot))
     f,g=wb(img,m); print(name,'gain',g)
     f=tone(f,m)
+    if angle:
+        h0,w0=m.shape; D=int(np.hypot(h0,w0))+4
+        T=cv2.getRotationMatrix2D((w0/2,h0/2),angle,1.0); T[0,2]+=(D-w0)/2; T[1,2]+=(D-h0)/2
+        f=cv2.warpAffine(f.astype(np.float32),T,(D,D),flags=cv2.INTER_CUBIC); m=cv2.warpAffine(m,T,(D,D),flags=cv2.INTER_LINEAR)
     m=cv2.erode(m,np.ones((3,3)),1); m=cv2.GaussianBlur(m,(0,0),0.8)
     ys,xs=np.where(m>0.5); y0,y1,x0,x1=ys.min(),ys.max(),xs.min(),xs.max()
     f=f[y0:y1+1,x0:x1+1]; m=m[y0:y1+1,x0:x1+1]
@@ -70,7 +74,7 @@ def make(name,rot=0,fill=0.84,hfill=None):
     out=F*M[...,None]+bg*(1-M[...,None])
     n=np.random.default_rng(1).normal(0,0.004,out.shape)  # unify grain
     out=np.clip(out+n,0,1)
-    cv2.imwrite(f'out/{name}.jpg',cv2.cvtColor((out*255).astype(np.uint8),cv2.COLOR_RGB2BGR),[cv2.IMWRITE_JPEG_QUALITY,95])
+    cv2.imwrite(f'out/{name}{suffix}.jpg',cv2.cvtColor((out*255).astype(np.uint8),cv2.COLOR_RGB2BGR),[cv2.IMWRITE_JPEG_QUALITY,95])
 
 def label(name):
     img=cv2.cvtColor(cv2.imread(f'in/{name}.jpg'),cv2.COLOR_BGR2RGB)
@@ -81,8 +85,8 @@ def label(name):
     f=f[:,x:x+nw]; f=cv2.resize(f,(W,H),interpolation=cv2.INTER_CUBIC)
     cv2.imwrite(f'out/{name}.jpg',cv2.cvtColor((f*255).astype(np.uint8),cv2.COLOR_RGB2BGR),[cv2.IMWRITE_JPEG_QUALITY,95])
 
-make('1_face',rot=1,hfill=0.50)
-make('2_dos',hfill=0.50)
+make('1_face',rot=1,fill=0.97)
+make('2_dos',fill=0.97)
 make('4_plie',fill=0.97)
 make('5_emballe',fill=0.97)
 label('3_etiquette')
